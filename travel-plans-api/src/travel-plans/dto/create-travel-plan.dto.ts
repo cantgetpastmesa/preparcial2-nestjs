@@ -1,6 +1,8 @@
 import {
   IsDateString,
+  IsInt,
   IsNotEmpty,
+  IsPositive,
   IsString,
   IsUppercase,
   Length,
@@ -9,34 +11,29 @@ import {
 /**
  * DTO para crear un plan de viaje.
  *
- * Cubre el requisito del rubric "Validación y Uso de DTOs":
- *  - Cada campo lleva decoradores de `class-validator`.
- *  - `@IsDateString()` asegura que las fechas lleguen en formato ISO-8601.
- *    Gracias al `transform: true` del ValidationPipe global, las cadenas
- *    se convertirán en `Date` antes de llegar al servicio.
- *  - `@Length(3, 3)` + `@IsUppercase()` garantizan que el código de país
- *    sea exactamente Alpha-3 en mayúsculas (ej. "COL", "USA", "FRA").
+ * Novedad respecto a la versión base del preparcial:
+ *  - `userId`: entero positivo; el servicio verifica que el usuario exista en
+ *    la BD antes de persistir el plan (retorna 404 si no existe).
  */
 export class CreateTravelPlanDto {
-  /** Título no vacío del plan. */
   @IsString()
   @IsNotEmpty()
   title: string;
 
-  /** Fecha de inicio en formato ISO-8601 (ej. "2026-06-15"). */
   @IsDateString()
   startDate: string;
 
-  /** Fecha de fin en formato ISO-8601. */
   @IsDateString()
   endDate: string;
 
-  /**
-   * Código Alpha-3 del país destino.
-   * Debe ser exactamente 3 caracteres en mayúsculas.
-   */
+  /** Código Alpha-3 del país destino (exactamente 3 chars en mayúsculas). */
   @IsString()
   @Length(3, 3)
   @IsUppercase()
   countryCode: string;
+
+  /** ID del usuario propietario. Debe existir en la tabla `users`. */
+  @IsInt()
+  @IsPositive()
+  userId: number;
 }

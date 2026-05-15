@@ -1,98 +1,165 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Travel Plans API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST modular construida con NestJS para gestionar planes de viaje con integración de países, propietarios y gastos embebidos. (USA SQLITE EMBEBIDO)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Instalación
 
 ```bash
-$ npm install
+cd travel-plans-api
+npm install
 ```
 
-## Compile and run the project
+---
+
+## Configuración de variables de entorno
+
+Crea un archivo `.env` en `travel-plans-api/` con el siguiente contenido:
+
+```env
+PORT=3000
+DB_TYPE=sqlite
+DB_DATABASE=travel_plans.sqlite
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+DB_NAME=travel_plans
+```
+
+---
+
+## Inicialización de la base de datos
+
+La base de datos SQLite se crea con el inicio de la aplicación, descrito en ejecución.
+
+Para volver a probar el proyecto, se debe eliminar el archivo `travel_plans.sqlite` desde el explorador de archivos, o ejecutando el siguiente comando por terminal.
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+rm -f travel_plans.sqlite
 ```
 
-## Run tests
+---
+
+## Ejecución
+
+Correr el siguiente comando para iniciar el servidor en modo desarrollo y crear la base de datos embebida:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Endpoints disponibles
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Usuarios
+
+**POST /users** — Crear usuario
+```json
+// Body
+{ "name": "Ana García", "email": "ana@ejemplo.com" }
+
+// Respuesta 201
+{ "id": 1, "name": "Ana García", "email": "ana@ejemplo.com" }
+```
+
+**GET /users** — Listar todos los usuarios
+
+**GET /users/:id** — Obtener usuario (404 si no existe)
+
+---
+
+### Planes de viaje
+
+**POST /travel-plans** — Crear plan (requiere `userId` existente)
+```json
+// Body
+{
+  "title": "Viaje a Colombia",
+  "startDate": "2026-07-01",
+  "endDate": "2026-07-15",
+  "countryCode": "COL",
+  "userId": 1
+}
+
+// Respuesta 201
+{
+  "id": 1,
+  "title": "Viaje a Colombia",
+  "startDate": "2026-07-01T00:00:00.000Z",
+  "endDate": "2026-07-15T00:00:00.000Z",
+  "countryCode": "COL",
+  "userId": 1,
+  "expenses": [],
+  "country": { "id": 1, "alphaCode": "COL", "name": "Colombia", ... }
+}
+```
+
+**GET /travel-plans** — Listar todos los planes (con país y gastos)
+
+**GET /travel-plans/:id** — Detalle con gastos embebidos
+```json
+// Respuesta 200
+{
+  "id": 1,
+  "title": "Viaje a Colombia",
+  "expenses": [
+    { "description": "Vuelo ida", "amount": 850, "category": "Transporte" },
+    { "description": "Hotel 5 noches", "amount": 600, "category": "Alojamiento" }
+  ],
+  "country": { ... }
+}
+```
+
+**POST /travel-plans/:id/expenses** — Agregar gasto embebido
+```json
+// Body
+{ "description": "Vuelo ida", "amount": 850, "category": "Transporte" }
+
+// Respuesta 201 — devuelve el plan completo con el gasto acumulado
+```
+
+**DELETE /travel-plans/:id** — Eliminar plan (404 si no existe)
+
+---
+
+## Telemetría
+
+El middleware registra en consola cada acceso a `/travel-plans` y `/users`:
+
+```
+[User: 42] accedió a /travel-plans - POST
+[User: ANONYMOUS] accedió a /travel-plans/1 - GET
+```
+
+Para enviar un ID de usuario en la petición:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+curl -H "x-user-id: 42" http://localhost:3000/travel-plans
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Si el header `x-user-id` está ausente, el log muestra `ANONYMOUS` sin lanzar errores.
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+## Estrategia de Persistencia de Gastos Embebidos
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Se eligió el enfoque embebido (columna JSON en la tabla `travel_plans`) en lugar de una tabla separada de gastos porque el rubric lo exige explícitamente y porque los gastos son datos que siempre se leen junto al plan, sin necesidad de consultarlos independientemente.
 
-## Support
+Dado que el ORM utilizado es **TypeORM sobre SQLite**, se declaró la columna con el tipo `simple-json`:
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```typescript
+@Column({ type: 'simple-json', default: '[]' })
+expenses: Expense[];
+```
 
-## Stay in touch
+TypeORM serializa el arreglo a texto JSON al escribir y lo deserializa al leer, sin ningún código adicional. La inserción es **incremental**: el servicio carga el plan, aplica spread y llama a `save()`:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```typescript
+plan.expenses = [...(plan.expenses ?? []), newExpense];
+await this.travelPlanRepository.save(plan);
+```
 
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Esto garantiza que llamadas sucesivas a `POST /travel-plans/:id/expenses` **acumulen** gastos en el arreglo en lugar de sobrescribirlo. En un stack MongoDB/Mongoose el equivalente sería el operador `$push` de MongoDB.

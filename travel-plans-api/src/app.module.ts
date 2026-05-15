@@ -1,48 +1,60 @@
-import { Module } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { TelemetryMiddleware } from './common/middleware/telemetry.middleware';
+import { CountriesModule } from './countries/countries.module';
 import { Country } from './countries/entities/country.entity';
 import { TravelPlan } from './travel-plans/entities/travel-plan.entity';
-import { CountriesModule } from './countries/countries.module';
 import { TravelPlansModule } from './travel-plans/travel-plans.module';
+import { User } from './users/entities/user.entity';
+import { UsersModule } from './users/users.module';
 
 /**
  * Módulo raíz de la aplicación.
  *
  * Responsabilidades:
- *  - Cargar la configuración de entorno (.env) de forma global.
- *  - Conectar TypeORM contra una base de datos SQLite local.
- *  - Registrar los dos módulos de dominio: CountriesModule y TravelPlansModule.
- *
- * Nota: CountriesModule queda registrado aquí pero no expone controladores;
- * su servicio se inyecta dentro de TravelPlansModule mediante `exports`.
+ *  - Cargar ConfigModule global (.env).
+ *  - Conectar TypeORM + SQLite (synchronize: true en desarrollo).
+ *  - Registrar los tres módulos de dominio.
+ *  - Aplicar el middleware de telemetría a las rutas de viajes y usuarios.
  */
 @Module({
   imports: [
-    // ConfigModule global: hace que `ConfigService` esté disponible en toda la
-    // aplicación sin necesidad de re-importar el módulo en cada feature.
     ConfigModule.forRoot({ isGlobal: true }),
 
-    // Configuración asíncrona de TypeORM: usamos ConfigService para leer la
-    // ruta del archivo SQLite desde las variables de entorno.
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         type: 'sqlite',
-        // Ruta al archivo .sqlite. Si no existe, TypeORM lo crea al arrancar.
         database: config.get<string>('DB_DATABASE') ?? 'travel_plans.sqlite',
-        // Registramos las entidades del dominio explícitamente para mayor
-        // claridad (en lugar de usar autoLoadEntities + globs).
-        entities: [Country, TravelPlan],
-        // synchronize: true crea/actualiza el esquema automáticamente a partir
-        // de las entidades. Útil en desarrollo; NO debe usarse en producción.
+        // Entidades explícitas (Country, TravelPlan, User).
+        entities: [Country, TravelPlan, User],
         synchronize: true,
       }),
     }),
 
     CountriesModule,
     TravelPlansModule,
+    UsersModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  /**
+   * Registra `TelemetryMiddleware` en las rutas de viajes y usuarios.
+   * Se usa `path: 'travel-plans*'` y `path: 'users*'` para cubrir todos
+   * los sub-endpoints (ej. /travel-plans/:id/expenses).
+   */
+  configure(consumer: MiddlewareConsumer) {
+    // NestJS v11 / path-to-regexp v8 requiere wildcards nombrados (*path).
+    consumer.apply(TelemetryMiddleware).forRoutes(
+      { path: 'travel-plans*path', method: RequestMethod.ALL },
+      { path: 'users*path', method: RequestMethod.ALL },
+    );
+  }
+}

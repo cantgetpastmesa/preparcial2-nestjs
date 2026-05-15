@@ -1,39 +1,60 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
+ * Interfaz que describe la forma de un gasto embebido.
+ * No es una entidad de TypeORM: se serializa como JSON dentro de la columna
+ * `expenses` usando el tipo `simple-json` (almacena texto en SQLite).
+ */
+export interface Expense {
+  description: string;
+  amount: number;
+  category: string;
+}
+
+/**
  * Entidad `TravelPlan`.
  *
- * Representa un plan de viaje creado por el usuario. El campo `countryCode`
- * se guarda denormalizado como string (Alpha-3); la información completa del
- * país vive en la entidad `Country` (caché) y se resuelve a través de
- * `CountriesService` cuando se necesita enriquecer la respuesta.
- *
- * Se eligió denormalizar (en vez de una relación @ManyToOne) porque:
- *  - El rubric pide explícitamente "Alpha-3 code stored as string (denormalized)".
- *  - Mantiene el modelo más simple y desacopla los dos módulos en la DB.
+ * Cambios respecto a la versión base del preparcial:
+ *  - `expenses`: arreglo embebido de gastos (columna JSON, sin tabla separada).
+ *  - `userId`: referencia al propietario del plan; se valida en servicio antes
+ *    de persistir (no es FK de BD para mantener independencia entre módulos).
  */
 @Entity('travel_plans')
 export class TravelPlan {
-  /** Identificador interno autogenerado. */
   @PrimaryGeneratedColumn()
   id: number;
 
-  /** Título descriptivo del plan (ej. "Luna de miel en Italia"). */
   @Column()
   title: string;
 
-  /** Fecha de inicio del viaje. */
   @Column({ type: 'datetime' })
   startDate: Date;
 
-  /** Fecha de finalización del viaje. */
   @Column({ type: 'datetime' })
   endDate: Date;
 
-  /**
-   * Código Alpha-3 del país destino (denormalizado).
-   * El país completo se encuentra en la tabla `countries` (caché).
-   */
+  /** Código Alpha-3 del país destino (denormalizado). */
   @Column()
   countryCode: string;
+
+  /**
+   * ID del usuario propietario del plan.
+   * Se verifica contra la tabla `users` en el servicio antes de crear el plan.
+   */
+  @Column()
+  userId: number;
+
+  /**
+   * Lista de gastos embebidos (estrategia SQL: columna JSON).
+   *
+   * TypeORM `simple-json` serializa/deserializa el arreglo automáticamente.
+   * Se inicializa como `[]` para que las insercciones incrementales con spread
+   * nunca fallen por valor nulo.
+   *
+   * Inserción incremental (no sobrescritura):
+   *   plan.expenses = [...plan.expenses, newExpense];
+   *   await repository.save(plan);
+   */
+  @Column({ type: 'simple-json', default: '[]' })
+  expenses: Expense[];
 }
