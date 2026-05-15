@@ -144,6 +144,45 @@ Si el header `x-user-id` está ausente, el log muestra `ANONYMOUS` sin lanzar er
 
 ---
 
+## Tests
+
+### Tests unitarios
+
+Prueban `TravelPlansService` y `TelemetryMiddleware` de forma aislada, sin servidor HTTP ni BD real.
+
+```bash
+# Ejecutar todos los tests unitarios
+npm run test
+
+# Ejecutar un archivo específico
+npx jest telemetry.middleware.spec.ts
+npx jest travel-plans.service.spec.ts
+
+# Modo watch (re-ejecuta al guardar)
+npm run test:watch
+
+# Con reporte de cobertura
+npm run test:cov
+```
+
+### Tests de integración (e2e)
+
+Levantan el servidor NestJS completo con SQLite en memoria (`:memory:`) y un mock de `RestCountriesProvider`. No requieren BD ni variables de entorno adicionales.
+
+```bash
+npm run test:e2e
+```
+
+### Cobertura de rúbrica
+
+| Archivo | Tipo | Rúbrica |
+|---|---|---|
+| `src/travel-plans/travel-plans.service.spec.ts` | Unitario | Parte 1.1, Parte 2A |
+| `src/common/middleware/telemetry.middleware.spec.ts` | Unitario | Parte 2B |
+| `test/travel-plans.e2e-spec.ts` | Integración | Parte 1.1, 1.2, 2A, 2B |
+
+---
+
 ## Estrategia de Persistencia de Gastos Embebidos
 
 Se eligió el enfoque embebido (columna JSON en la tabla `travel_plans`) en lugar de una tabla separada de gastos porque el rubric lo exige explícitamente y porque los gastos son datos que siempre se leen junto al plan, sin necesidad de consultarlos independientemente.
